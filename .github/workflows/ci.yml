@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }}, ${{ matrix.compiler }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        compiler: [dmd, ldc]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install D toolchain
+        uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ${{ matrix.compiler }}
+
+      - name: Run unit tests
+        run: dub test --compiler=${{ matrix.compiler }}
+
+      - name: Build release binary
+        run: dub build --build=release --compiler=${{ matrix.compiler }}
+
+      - name: Smoke test against fixtures (text)
+        shell: bash
+        run: |
+          dub run --build=release --compiler=${{ matrix.compiler }} -- \
+            --path ./tests/fixtures --format text --fail-on critical
+
+      - name: Smoke test against fixtures (JSON)
+        shell: bash
+        run: |
+          dub run --build=release --compiler=${{ matrix.compiler }} -- \
+            --path ./tests/fixtures --format json --fail-on critical
