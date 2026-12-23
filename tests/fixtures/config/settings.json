@@ -1,0 +1,7 @@
+{
+  "service": {
+    "name": "billing-worker",
+    "retries": 3,
+    "signing_key": "dummysigningkey_9z8x7c6v5b4n3m2a1s2d3f4g5h6j"
+  }
+}

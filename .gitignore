@@ -1,0 +1,17 @@
+.dub
+docs.json
+__dummy.html
+docs/
+/secscan
+secscan.so
+secscan.dylib
+secscan.dll
+libsecscan.a
+secscan.a
+secscan.lib
+secscan-test-*
+*.exe
+*.pdb
+*.o
+*.obj
+*.lst
