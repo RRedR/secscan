@@ -30,14 +30,43 @@ jobs:
       - name: Build release binary
         run: dub build --build=release --compiler=${{ matrix.compiler }}
 
-      - name: Smoke test against fixtures (text)
+      - name: Locate built binary
+        id: bin
         shell: bash
         run: |
-          dub run --build=release --compiler=${{ matrix.compiler }} -- \
-            --path ./tests/fixtures --format text --fail-on critical
+          if [ -f "./secscan.exe" ]; then
+            echo "path=./secscan.exe" >> "$GITHUB_OUTPUT"
+          else
+            echo "path=./secscan" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Smoke test against fixtures (JSON)
+      - name: Smoke test against fixtures (text, expect exit code 1)
         shell: bash
         run: |
-          dub run --build=release --compiler=${{ matrix.compiler }} -- \
-            --path ./tests/fixtures --format json --fail-on critical
+          set +e
+          "${{ steps.bin.outputs.path }}" --path ./tests/fixtures --format text --fail-on critical
+          CODE=$?
+          set -e
+          if [ "$CODE" -ne 1 ]; then
+            echo "Expected exit code 1 for fixtures, got $CODE"
+            exit 1
+          fi
+
+      - name: Smoke test against fixtures (JSON, expect exit code 1)
+        shell: bash
+        run: |
+          set +e
+          OUT=$("${{ steps.bin.outputs.path }}" --path ./tests/fixtures --format json --fail-on critical)
+          CODE=$?
+          set -e
+          echo "$OUT"
+          if [ "$CODE" -ne 1 ]; then
+            echo "Expected exit code 1 for fixtures JSON, got $CODE"
+            exit 1
+          fi
+          python3 -c 'import json, sys; data = json.loads(sys.argv[1]); assert data["findingsCount"] >= 1' "$OUT"
+
+      - name: Smoke test against clean file (expect exit code 0)
+        shell: bash
+        run: |
+          "${{ steps.bin.outputs.path }}" --path ./tests/fixtures/clean_app.d --format text --fail-on low
